@@ -1,34 +1,40 @@
-// models/Reserva.js
 const { DataTypes } = require('sequelize');
-const sequelize = require('../config/db');
-const Usuario = require('./Usuario'); // Importamos el modelo de Usuario
+const { sequelize } = require('../db/sequelizeConfig'); // Importación desestructurada corregida
 
 const Reserva = sequelize.define('Reserva', {
-  id: {
-    type: DataTypes.INTEGER,
-    primaryKey: true,
-    autoIncrement: true,
-  },
-  usuario_id: {
-    type: DataTypes.INTEGER,
-    allowNull: false,
-    references: {
-      model: Usuario,
-      key: 'id',
+    id: {
+        type: DataTypes.INTEGER,
+        primaryKey: true,
+        autoIncrement: true
+    },
+    fechaInicio: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: DataTypes.NOW // SOLUCIÓN: Usar la fecha actual por defecto
+    },
+    fechaFin: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: DataTypes.NOW // SOLUCIÓN: Usar la fecha actual por defecto
+    },
+    estado: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        defaultValue: 'Pendiente'
+    },
+    // Llave foránea que referencia al usuario que hizo la reserva
+    usuarioId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        // CORRECCIÓN DE LA LLAVE FORÁNEA: Especifica 'id_user'
+        references: {
+            model: 'users', 
+            key: 'id_user'  
+        }
     }
-  },
-  fecha_entrada: { type: DataTypes.DATEONLY, allowNull: false },
-  fecha_salida: { type: DataTypes.DATEONLY, allowNull: false },
-  habitacion_numero: { type: DataTypes.STRING(10), allowNull: false },
-  precio_total: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
-  estado: { type: DataTypes.ENUM('pendiente', 'confirmada', 'cancelada'), allowNull: false, defaultValue: 'pendiente' },
-  // Sequelize maneja automáticamente createdAt y updatedAt
 }, {
-  tableName: 'reservas',
+    tableName: 'reservas',
+    timestamps: true
 });
-
-// Definir la asociación: Una Reserva pertenece a un Usuario
-Reserva.belongsTo(Usuario, { foreignKey: 'usuario_id' });
-Usuario.hasMany(Reserva, { foreignKey: 'usuario_id' });
 
 module.exports = Reserva;

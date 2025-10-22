@@ -1,80 +1,65 @@
-// 1. IMPORTACIONES DE LIBRERÍAS
+
+// Importaciones de librerías y módulos
 const express = require('express');
-const bodyParser = require('body-parser');
-const cors = require('cors'); 
+const cors = require('cors');
 const dotenv = require('dotenv');
 
-// --- Importaciones de la Lógica ---
-const sequelize = require('./config/db'); // Módulo de conexión de Sequelize
+// Importamos sequelize y la función testConnection (corregido)
+const { sequelize, testConnection } = require('./db/sequelizeConfig');
 
-// Importar las Rutas
-const authRoutes = require('./routes/authRoutes'); // ¡NUEVO! Importa el router de autenticación
-const arqueoRoutes = require('./routes/arqueoRoutes');
-const reservaRoutes = require('./routes/reservaRoutes');
+// Importaciones de modelos y rutas
+const Usuario = require('./models/userModel'); // Usamos userModel según su estructura inicial
+const Reserva = require('./models/Reserva');
+const authRoutes = require('./routes/authRoutes');
+const userRoutes = require('./routes/userRoutes'); // Asegúrese que este archivo existe
+const reservaRoutes = require('./routes/reservaRoutes'); 
 
-// Importar los modelos necesarios (para forzar la sincronización y el "seed" del admin)
-// El modelo de usuario hace la sincronización automática
-require('./models/userModel'); 
-// Otros modelos que puedan ser necesarios:
-// require('./models/Reserva');
-// require('./models/Camarero');
-// require('./models/Pago');
-// require('./models/Acpm');
-// require('./models/Consulta');
-// require('./models/Arqueo');
-
-
-// 2. CONFIGURACIÓN INICIAL
+// Cargar variables de entorno (incluye PORT=4000)
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 4000; 
+// Obtener el puerto de Express del archivo .env (debe ser 4000) o usar 4000 por defecto.
+const PORT = process.env.PORT || 4000;
 
-// 3. MIDDLEWARE
-// Configuración CORS (IMPORTANTE para tu frontend)
-app.use(cors({
-    origin: '*', // Permite solicitudes desde el frontend en localhost:3000
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-    credentials: true,
-}));
+// Middlewares
+app.use(cors());
+app.use(express.json());
 
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
+// 1. Definición de Relaciones entre Modelos
+// Define la relación de uno a muchos: Un Usuario tiene muchas Reservas
+Usuario.hasMany(Reserva, { foreignKey: 'usuarioId' });
+Reserva.belongsTo(Usuario, { foreignKey: 'usuarioId' }); 
+
+// 2. Rutas de la API
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/reservas', reservaRoutes);
+
+// Ruta de Bienvenida
+app.get('/', (req, res) => {
+    res.send('API MLuna - Estado OK');
+});
 
 
-// 4. PRUEBA DE CONEXIÓN A LA BASE DE DATOS
-sequelize.authenticate()
-    .then(() => {
-        console.log('✅ Conexión a MariaDB establecida con éxito.');
-
-        // 5. RUTAS DE LA API
+// 3. Función de Inicialización del Servidor y Base de Datos
+async function initializeServer() {
+    try {
+        // 1. Conectar y autenticar a la DB
+        await testConnection(); 
         
-        // Ruta de bienvenida simple
-        app.get('/', (req, res) => {
-            res.send(`API MLUNA corriendo en puerto ${PORT}`);
-        });
-
-        // ----------------------------------------------------
-        // RUTAS DE AUTENTICACIÓN (Login y Registro)
-        // ----------------------------------------------------
-        // Esto usa el archivo routes/authRoutes.js y define el prefijo /api/auth
-        app.use('/api/auth', authRoutes); 
-
-        // ----------------------------------------------------
-        // RUTAS DE FUNCIONALIDADES (Temporalmente sin protección)
-        // ----------------------------------------------------
+        // 2. Sincronizar modelos (ya se hace dentro de testConnection, pero lo dejamos aquí como respaldo si lo movió)
+        // await sequelize.sync({ alter: true }); 
         
-        // Usar rutas de funcionalidades (las protegeremos más tarde)
-        app.use('/api/arqueos', arqueoRoutes); 
-        app.use('/api/reservas', reservaRoutes); 
-
-        // 6. INICIO DEL SERVIDOR
+        // 3. Iniciar el servidor Express en el puerto correcto (4000)
         app.listen(PORT, () => {
-            console.log(`🚀 Servidor Express escuchando en http://localhost:${PORT}`);
+            console.log(`🚀 Servidor Express corriendo en http://localhost:${PORT}`);
         });
-    })
-    .catch(err => {
-        console.error('❌ Error CRÍTICO en la base de datos o fallo en el arranque del servidor:', err.message);
-        console.log('Asegúrese de que MariaDB esté corriendo y las credenciales sean correctas.');
+
+    } catch (error) {
+        console.error('❌ Error CRÍTICO al iniciar el servidor. Revisar conexión a DB y código.', error);
         process.exit(1); 
-    });
+    }
+}
+
+// Iniciar la aplicación
+initializeServer();

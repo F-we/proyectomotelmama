@@ -1,63 +1,30 @@
-// routes/reservaRoutes.js
+/**
+ * Rutas de Gestión de Reservas (/api/reservas)
+ * Define los endpoints para la creación, lectura, actualización y eliminación de reservas.
+ */
 const express = require('express');
-const Reserva = require('../models/Reserva');
 const router = express.Router();
 
-// 1. CONSULTAR TODAS LAS RESERVAS (GET)
-router.get('/', async (req, res) => {
-  try {
-    const reservas = await Reserva.findAll({
-      order: [['fecha_entrada', 'DESC']]
-    });
-    res.json(reservas);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al consultar reservas.' });
-  }
-});
+// Importar el controlador de reserva para enlazar las funciones de lógica de negocio
+const reservaController = require('../controllers/reservaController'); 
+// Importa el middleware de protección para asegurar que solo usuarios autenticados puedan acceder
+const { protect } = require('../middleware/auth'); 
 
-// 2. CREAR NUEVA RESERVA (POST)
-router.post('/', async (req, res) => {
-  try {
-    const nuevaReserva = await Reserva.create(req.body);
-    res.status(201).json(nuevaReserva);
-  } catch (error) {
-    console.error(error);
-    res.status(400).json({ message: 'Error al crear la reserva.', error: error.message });
-  }
-});
+// Todas las rutas de gestión de reservas deben estar protegidas.
 
-// 3. ACTUALIZAR RESERVA (PUT)
-router.put('/:id', async (req, res) => {
-  try {
-    const [updated] = await Reserva.update(req.body, {
-      where: { id: req.params.id }
-    });
-    if (updated) {
-      const updatedReserva = await Reserva.findByPk(req.params.id);
-      return res.status(200).json(updatedReserva);
-    }
-    throw new Error('Reserva no encontrada');
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al actualizar la reserva.', error: error.message });
-  }
-});
+// 1. Crear nueva reserva: POST /api/reservas
+router.post('/', protect, reservaController.createReserva);
 
-// 4. ELIMINAR RESERVA (DELETE)
-router.delete('/:id', async (req, res) => {
-  try {
-    const deleted = await Reserva.destroy({
-      where: { id: req.params.id }
-    });
-    if (deleted) {
-      return res.status(204).send("Reserva eliminada con éxito");
-    }
-    throw new Error('Reserva no encontrada');
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al eliminar la reserva.', error: error.message });
-  }
-});
+// 2. Obtener todas las reservas: GET /api/reservas
+router.get('/', protect, reservaController.getReservas);
+
+// 3. Obtener una sola reserva por ID: GET /api/reservas/:id
+router.get('/:id', protect, reservaController.getReservaById);
+
+// 4. Actualizar una reserva: PUT /api/reservas/:id
+router.put('/:id', protect, reservaController.updateReserva);
+
+// 5. Eliminar una reserva: DELETE /api/reservas/:id
+router.delete('/:id', protect, reservaController.deleteReserva);
 
 module.exports = router;

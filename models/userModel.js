@@ -2,9 +2,12 @@ const { DataTypes } = require('sequelize');
 // **IMPORTANTE**: Asegúrate de que esta ruta sea correcta:
 const sequelize = require('../config/db'); 
 const bcrypt = require('bcryptjs');
+const dotenv = require('dotenv'); // Importar dotenv
+dotenv.config(); // Cargar variables de entorno
 
 // 1. Definición del Modelo Usuario
 const Usuario = sequelize.define('Usuario', {
+// [Contenido del modelo]
     id: {
         type: DataTypes.INTEGER,
         primaryKey: true,
